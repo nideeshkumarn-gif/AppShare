@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,16 +40,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -70,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -138,8 +137,10 @@ fun AppShareScreen(vm: MainViewModel) {
                     },
                     title = { Text("${state.selected.size} selected") },
                     actions = {
-                        IconButton(onClick = vm::selectAllVisible) {
-                            Icon(AppIcons.SelectAll, contentDescription = "Select all")
+                        val allSelected = state.visibleApps.isNotEmpty() &&
+                            state.visibleApps.all { it.packageName in state.selected }
+                        TextButton(onClick = if (allSelected) vm::clearSelection else vm::selectAllVisible) {
+                            Text(if (allSelected) "Unselect all" else "Select all", maxLines = 1)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -334,21 +335,64 @@ private fun ShareBar(state: UiState, onShare: (ShareTarget) -> Unit) {
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { onShare(ShareTarget.WhatsApp) }, modifier = Modifier.weight(1f)) {
-                    Icon(AppIcons.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("WhatsApp")
-                }
-                FilledTonalButton(onClick = { onShare(ShareTarget.Bluetooth) }, modifier = Modifier.weight(1f)) {
-                    Icon(AppIcons.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Bluetooth")
-                }
-                OutlinedIconButton(onClick = { onShare(ShareTarget.Other) }) {
-                    Icon(Icons.Filled.Share, contentDescription = "More ways to share")
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ShareTile(
+                    label = "WhatsApp",
+                    icon = AppIcons.Chat,
+                    container = MaterialTheme.colorScheme.primary,
+                    content = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.weight(1f),
+                ) { onShare(ShareTarget.WhatsApp) }
+                ShareTile(
+                    label = "Bluetooth",
+                    icon = AppIcons.Bluetooth,
+                    container = MaterialTheme.colorScheme.secondaryContainer,
+                    content = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.weight(1f),
+                ) { onShare(ShareTarget.Bluetooth) }
+                ShareTile(
+                    label = "More",
+                    icon = Icons.Filled.Share,
+                    container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    content = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                ) { onShare(ShareTarget.Other) }
             }
+        }
+    }
+}
+
+/** A large tap target with the icon above a single-line label, so labels never wrap mid-word. */
+@Composable
+private fun ShareTile(
+    label: String,
+    icon: ImageVector,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = container,
+        contentColor = content,
+        modifier = modifier.heightIn(min = 76.dp),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
