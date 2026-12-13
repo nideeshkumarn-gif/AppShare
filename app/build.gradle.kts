@@ -16,6 +16,15 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            // With minSdk 26 the v1 (JAR) signature is dropped by default, but some phones'
+            // installers (vivo/Funtouch, older MIUI and ColorOS) still require it.
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
